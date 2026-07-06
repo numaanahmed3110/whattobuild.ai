@@ -1,7 +1,7 @@
 // Live test of the back half of the pipeline: opportunity scoring + report.
 // Seeds a "completed interview" session, then runs the real /api/opportunities
 // and /api/report logic against the model. Run: npm run verify:pipeline
-import { generateText, Output } from "ai";
+import { generateJson } from "@/lib/ai/json";
 import { extractModel, isModelConfigured, MODEL_ID } from "@/lib/ai/client";
 import { opportunitiesResponseSchema, reportDraftSchema } from "@/lib/ai/schemas";
 import { EXTRACT_SYSTEM_PROMPT } from "@/lib/ai/prompts/system";
@@ -18,7 +18,7 @@ async function main() {
 
   // A session as if the interview had reached opportunity generation.
   const session = createSession();
-  session.stage = "opportunity_generation";
+  session.stage = "focus";
   session.profile.identity = { occupation: "dental clinic owner", location: "Pune, India" };
   session.profile.behaviors.workarounds = [
     "manual morning confirmation calls",
@@ -40,13 +40,12 @@ async function main() {
   // --- /api/opportunities logic ---
   console.log("--- opportunities ---");
   let t = Date.now();
-  const opp = await generateText({
+  const opp = await generateJson(opportunitiesResponseSchema, {
     model: extractModel,
-    output: Output.object({ schema: opportunitiesResponseSchema, name: "opportunities" }),
     system: EXTRACT_SYSTEM_PROMPT,
     prompt: buildOpportunitiesPrompt(problems, session.profile),
   });
-  const opportunities = buildOpportunities(opp.output.opportunities, problems);
+  const opportunities = buildOpportunities(opp.opportunities, problems);
   session.opportunities = opportunities;
   console.log(`(${Date.now() - t}ms, ${opportunities.length} scored & ranked)`);
   for (const o of opportunities) {
@@ -58,13 +57,12 @@ async function main() {
   // --- /api/report logic ---
   console.log("\n--- report ---");
   t = Date.now();
-  const rep = await generateText({
+  const rep = await generateJson(reportDraftSchema, {
     model: extractModel,
-    output: Output.object({ schema: reportDraftSchema, name: "report" }),
     system: EXTRACT_SYSTEM_PROMPT,
     prompt: buildReportPrompt(session),
   });
-  const report = assembleReport(rep.output, opportunities);
+  const report = assembleReport(rep, opportunities);
   console.log(`(${Date.now() - t}ms)`);
   console.log("\nSummary:", report.profileSummary);
   console.log("\nClusters:");

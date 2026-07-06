@@ -1,10 +1,11 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
-// NVIDIA's NIM endpoint is OpenAI-compatible, so we drive "Nemotron 3 Ultra"
-// through the AI SDK's openai-compatible provider. Model id / base url / key
-// are env-configured (see .env.local.example).
+// NVIDIA's NIM endpoint is OpenAI-compatible. Default model is Mistral Small 4
+// (119B) — far faster than the 550B Nemotron it replaces, which keeps turns
+// responsive and stops the free-tier concurrency limit from piling up.
+// Model id / base url / key are env-configured (see .env.local.example).
 const DEFAULT_BASE_URL = "https://integrate.api.nvidia.com/v1";
-const DEFAULT_MODEL_ID = "nvidia/nemotron-3-ultra-550b-a55b";
+const DEFAULT_MODEL_ID = "mistralai/mistral-small-4-119b-2603";
 
 export const MODEL_ID = process.env.NVIDIA_MODEL_ID ?? DEFAULT_MODEL_ID;
 
@@ -12,34 +13,26 @@ export function isModelConfigured(): boolean {
   return Boolean(process.env.NVIDIA_API_KEY);
 }
 
-// Nemotron is a reasoning model. Keeping thinking enabled (with a bounded
-// reasoning budget) is the endpoint's fast, well-optimized path for the
-// streamed prose reply. Structured extraction (guided JSON) is mechanical, so
-// it runs with thinking off to minimise output tokens. Both NVIDIA-specific
-// params are injected via the request-body hook.
-const REASONING_BUDGET = Number(process.env.NVIDIA_REASONING_BUDGET ?? 1024);
+// Mistral Small 4 accepts reasoning_effort of only "none" or "high" on NVIDIA
+// NIM. Default to "none" so replies stay fast (the model follows instructions
+// well without chain-of-thought). Set NVIDIA_REASONING_EFFORT=high for deeper
+// reasoning at the cost of latency.
+const REASONING_EFFORT = process.env.NVIDIA_REASONING_EFFORT ?? "none";
 
-function makeProvider(transform: (body: Record<string, unknown>) => Record<string, unknown>) {
-  return createOpenAICompatible({
-    name: "nvidia",
-    baseURL: process.env.NVIDIA_BASE_URL ?? DEFAULT_BASE_URL,
-    apiKey: process.env.NVIDIA_API_KEY ?? "",
-    // Send our Zod schema natively (NVIDIA NIM guided-JSON) so the model
-    // conforms to exact field names — without this it invents its own keys.
-    supportsStructuredOutputs: true,
-    transformRequestBody: transform,
-  });
-}
+const nvidia = createOpenAICompatible({
+  name: "nvidia",
+  baseURL: process.env.NVIDIA_BASE_URL ?? DEFAULT_BASE_URL,
+  apiKey: process.env.NVIDIA_API_KEY ?? "",
+  // NVIDIA's Mistral endpoint ignores native json_schema guided output (returns
+  // fenced prose JSON with invented field names), so we leave this false — the
+  // AI SDK then injects the exact schema into the prompt and requests
+  // json_object mode, which Mistral honors.
+  supportsStructuredOutputs: false,
+  transformRequestBody: (body) => ({ ...body, reasoning_effort: REASONING_EFFORT }),
+});
 
-// Streamed conversational reply — thinking on, bounded budget.
-export const chatModel = makeProvider((body) => ({
-  ...body,
-  chat_template_kwargs: { enable_thinking: true },
-  reasoning_budget: REASONING_BUDGET,
-}))(MODEL_ID);
+// Streamed conversational reply (speed-critical path).
+export const chatModel = nvidia(MODEL_ID);
 
-// Structured extraction / scoring / report — guided JSON, thinking off.
-export const extractModel = makeProvider((body) => ({
-  ...body,
-  chat_template_kwargs: { enable_thinking: false },
-}))(MODEL_ID);
+// Structured extraction / scoring / report (guided JSON).
+export const extractModel = nvidia(MODEL_ID);

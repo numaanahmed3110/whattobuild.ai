@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "verify:engine": "tsx scripts/verify-engine.ts",
     "verify:llm": "tsx --env-file=.env.local scripts/verify-llm.ts",
-    "verify:pipeline": "tsx --env-file=.env.local scripts/verify-pipeline.ts"
+    "verify:pipeline": "tsx --env-file=.env.local scripts/verify-pipeline.ts",
+    "verify:convo": "tsx --env-file=.env.local scripts/verify-convo.ts"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.5",

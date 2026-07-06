@@ -37,5 +37,12 @@ Produce:
   titles that belong to it.
 - validationSuggestions: 3-5 concrete next steps to validate the top
   opportunities using real-world evidence (people to talk to, things to observe,
-  the last-time-it-happened questions to ask) — never "build an MVP" as step one.`;
+  the last-time-it-happened questions to ask) — never "build an MVP" as step one.
+
+Return ONLY raw JSON (no markdown, no code fences) matching this exact shape:
+{
+  "profileSummary": string,
+  "problemClusters": [ { "cluster": string, "problems": string[] } ],
+  "validationSuggestions": string[]
+}`;
 }

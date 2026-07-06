@@ -1,23 +1,21 @@
 import type { Profile, ProfileCategory, Stage } from "@/lib/types";
 import { STAGES } from "@/lib/types";
 
-// Confidence a stage's target categories must reach before we advance.
-export const CONFIDENCE_THRESHOLD = 0.6;
-// Floor/ceiling on turns spent in a single stage so pacing feels natural
-// (docs/06 defines no transition rules — these are our guardrails, see plan A5).
+// Confidence a phase's target categories must reach before we advance.
+export const CONFIDENCE_THRESHOLD = 0.5;
+// Floor/ceiling on turns per phase. Cap kept low (2) so the interview stays
+// brisk — a phase advances as soon as its categories are covered, and never
+// lingers past two exchanges (docs/06 defines no transition rules).
 export const MIN_TURNS_PER_STAGE = 1;
-export const MAX_TURNS_PER_STAGE = 4;
+export const MAX_TURNS_PER_STAGE = 2;
 
-// Which profile categories each stage is trying to fill (docs/05 ↔ docs/06 map).
+// Which profile categories each phase is trying to fill (docs/05 ↔ docs/06 map).
+// Phases fold several docs/06 areas together to keep the conversation short.
 const STAGE_TARGETS: Record<Stage, ProfileCategory[]> = {
-  introduction: ["identity"],
-  identity_mapping: ["identity"],
-  routine_mapping: ["behaviors", "responsibilities"],
-  frustration_discovery: ["emotions"],
-  workaround_discovery: ["behaviors"],
-  community_discovery: ["communities"],
-  problem_analysis: ["problemClusters"],
-  opportunity_generation: ["founderFit"],
+  grounding: ["identity", "responsibilities", "behaviors"],
+  friction: ["emotions", "behaviors"],
+  community: ["communities"],
+  focus: ["problemClusters", "founderFit"],
   report: [],
 };
 
@@ -75,7 +73,9 @@ export function nextStage(
   return naturalNext;
 }
 
-// True once the interview has gathered enough to justify generating the report.
+// True once the interview has reached the focus phase. Note the UI also unlocks
+// the report on problem count alone (see useConversation), so a user with dense
+// answers can generate early without waiting to reach this phase.
 export function readyForReport(current: Stage): boolean {
-  return stageIndex(current) >= stageIndex("opportunity_generation");
+  return stageIndex(current) >= stageIndex("focus");
 }

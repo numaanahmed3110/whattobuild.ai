@@ -1,4 +1,4 @@
-import { generateText, Output } from "ai";
+import { generateJson } from "@/lib/ai/json";
 import { extractModel, isModelConfigured } from "@/lib/ai/client";
 import { extractionSchema } from "@/lib/ai/schemas";
 import { EXTRACT_SYSTEM_PROMPT } from "@/lib/ai/prompts/system";
@@ -40,12 +40,11 @@ export async function POST(req: Request) {
     );
   }
 
-  const { output } = await generateText({
+  const extraction = await generateJson(extractionSchema, {
     model: extractModel,
-    output: Output.object({ schema: extractionSchema, name: "extraction" }),
     system: EXTRACT_SYSTEM_PROMPT,
     prompt: buildExtractPrompt(session, message, reply ?? ""),
   });
 
-  return Response.json({ extraction: output });
+  return Response.json({ extraction });
 }

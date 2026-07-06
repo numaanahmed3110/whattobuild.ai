@@ -38,5 +38,19 @@ For EACH problem, produce one opportunity object with:
 - softwareDirections: 2-4 concrete approaches.
 
 Favor invisible, niche, coordination, and information-fragmentation problems.
-Do not compute a total score — only provide the 1-5 factor ratings.`;
+Do not compute a total score — only provide the 1-5 factor ratings.
+
+Return ONLY raw JSON (no markdown, no code fences) matching this exact shape:
+{
+  "opportunities": [
+    {
+      "problemId": string,
+      "title": string,
+      "scores": { "frequency": number, "severity": number, "marketSize": number, "solutionGap": number, "softwareFeasibility": number, "founderFit": number },
+      "rationale": string,
+      "softwareDirections": string[]
+    }
+  ]
+}
+All score values are integers 1-5. problemId must copy a problem id above exactly.`;
 }

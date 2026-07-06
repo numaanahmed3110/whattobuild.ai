@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { STAGES } from "@/lib/types";
+import { STAGES, type Stage } from "@/lib/types";
 
 // Zod mirrors of the domain contract in lib/types.ts. Used by the API routes
 // as the `Output.object` schema for generateText, so the structured-output
@@ -99,7 +99,7 @@ export const extractionSchema = z.object({
       "Concrete problems implied by the user's answer, each rated 1-5 on severity, frequency, marketSize. Empty array if none surfaced.",
     ),
   suggestedStage: z
-    .enum(STAGES as unknown as [string, ...string[]])
+    .enum([...STAGES] as [Stage, ...Stage[]])
     .describe("Which interview stage the conversation should be in next."),
 });
 

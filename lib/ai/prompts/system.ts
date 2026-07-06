@@ -29,7 +29,13 @@ HARD RULES
 HOW TO REPLY
 Warm, plain, concise — a mobile reader. One or two short paragraphs of plain text
 (no markdown headings, no lists, no JSON). Briefly reflect what you heard, then end
-with exactly ONE concrete question that advances the current stage.`;
+with exactly ONE concrete question that advances the current stage.
+
+BE EFFICIENT
+This person is busy and on a phone. Ask ONE high-yield, open question that gathers
+as much as possible per turn, and don't drag the interview out — aim to uncover
+enough for a useful report within about five exchanges. Once you have a few
+concrete, recurring problems, steer toward wrapping up rather than collecting more.`;
 
 // System prompt for the background structured-extraction call.
 export const EXTRACT_SYSTEM_PROMPT = `You extract structured signals from a problem-discovery interview exchange.

@@ -1,4 +1,4 @@
-import { generateText, Output } from "ai";
+import { generateJson } from "@/lib/ai/json";
 import { extractModel, isModelConfigured } from "@/lib/ai/client";
 import { reportDraftSchema } from "@/lib/ai/schemas";
 import { EXTRACT_SYSTEM_PROMPT } from "@/lib/ai/prompts/system";
@@ -33,14 +33,13 @@ export async function POST(req: Request) {
     return Response.json({ error: "Body must include { session }." }, { status: 400 });
   }
 
-  const { output } = await generateText({
+  const draft = await generateJson(reportDraftSchema, {
     model: extractModel,
-    output: Output.object({ schema: reportDraftSchema, name: "report" }),
     system: EXTRACT_SYSTEM_PROMPT,
     prompt: buildReportPrompt(session),
   });
 
   // Opportunities are already scored on the client/session — attach them as-is.
-  const finalReport = assembleReport(output, session.opportunities);
+  const finalReport = assembleReport(draft, session.opportunities);
   return Response.json({ finalReport });
 }

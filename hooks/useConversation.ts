@@ -200,8 +200,12 @@ export function useConversation(): UseConversation {
     streamingText,
     extracting,
     error,
+    // Unlock the report early for agency: as soon as there are a couple of real
+    // problems, OR once the interview reaches the focus phase with at least one.
     canGenerateReport:
-      !!session && readyForReport(session.stage) && session.problems.length > 0,
+      !!session &&
+      (session.problems.length >= 2 ||
+        (readyForReport(session.stage) && session.problems.length >= 1)),
     sendMessage,
     generateReport,
     reset,

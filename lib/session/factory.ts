@@ -18,7 +18,7 @@ export function createSession(): Session {
   return {
     id: genId("sess"),
     createdAt: Date.now(),
-    stage: "introduction",
+    stage: "grounding",
     turnsInStage: 0,
     messages: [openingMessage()],
     profile: emptyProfile(),

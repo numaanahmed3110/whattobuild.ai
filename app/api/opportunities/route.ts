@@ -1,4 +1,4 @@
-import { generateText, Output } from "ai";
+import { generateJson } from "@/lib/ai/json";
 import { extractModel, isModelConfigured } from "@/lib/ai/client";
 import { opportunitiesResponseSchema } from "@/lib/ai/schemas";
 import { EXTRACT_SYSTEM_PROMPT } from "@/lib/ai/prompts/system";
@@ -40,9 +40,8 @@ export async function POST(req: Request) {
     return Response.json({ opportunities: [] });
   }
 
-  const { output } = await generateText({
+  const output = await generateJson(opportunitiesResponseSchema, {
     model: extractModel,
-    output: Output.object({ schema: opportunitiesResponseSchema, name: "opportunities" }),
     system: EXTRACT_SYSTEM_PROMPT,
     prompt: buildOpportunitiesPrompt(problems, profile),
   });

@@ -1,7 +1,8 @@
 // Live end-to-end test of the two-call turn (needs .env.local with a real key).
 // 1) streamed prose reply  2) background structured extraction.
 // Run with: npm run verify:llm
-import { streamText, generateText, Output } from "ai";
+import { streamText } from "ai";
+import { generateJson } from "@/lib/ai/json";
 import { chatModel, extractModel, MODEL_ID, isModelConfigured } from "@/lib/ai/client";
 import { extractionSchema } from "@/lib/ai/schemas";
 import { SYSTEM_PROMPT, EXTRACT_SYSTEM_PROMPT } from "@/lib/ai/prompts/system";
@@ -38,9 +39,8 @@ async function main() {
   // 2) Background structured extraction.
   console.log("\n--- extraction (guided JSON) ---");
   const exStart = Date.now();
-  const { output } = await generateText({
+  const output = await generateJson(extractionSchema, {
     model: extractModel,
-    output: Output.object({ schema: extractionSchema, name: "extraction" }),
     system: EXTRACT_SYSTEM_PROMPT,
     prompt: buildExtractPrompt(session, userMessage, text),
   });

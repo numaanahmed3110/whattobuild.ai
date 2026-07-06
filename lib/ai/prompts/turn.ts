@@ -1,22 +1,19 @@
 import type { Profile, Session, Stage } from "@/lib/types";
 import { STAGE_LABELS } from "@/lib/types";
 
-// What each stage is trying to draw out (docs/06). Guides the model's next
-// question; the deterministic stage machine (engine/conversation.ts) decides
-// when to actually advance.
+// What each phase is trying to draw out (folds several docs/06 areas together).
+// Guides the model's next question; the stage machine (engine/conversation.ts)
+// decides when to actually advance. Each phase should be covered in ~1 strong,
+// high-yield question, not a long back-and-forth.
 const STAGE_INTENT: Record<Stage, string> = {
-  introduction: "Understand who they are, what they do, and why they came. Keep it light.",
-  identity_mapping: "Fill in identity: occupation, rough age, location, family/life context.",
-  routine_mapping: "Map daily activities, responsibilities, and repetitive work.",
-  frustration_discovery: "Surface delays, stress, inefficiencies, and confusion in their day.",
-  workaround_discovery:
-    "Find the workarounds — spreadsheets, notes, reminders, manual processes they rely on.",
-  community_discovery:
-    "Explore problems around them: family, friends, coworkers, local/business community.",
-  problem_analysis:
-    "Reflect the strongest recurring problems back and probe frequency, severity, and failed fixes.",
-  opportunity_generation:
-    "Explore whether software could realistically help, and whether THIS person could pursue it (founder fit).",
+  grounding:
+    "In ONE rich, open question get the big picture: who they are, what they do, and the shape of their day — occupation, context, daily routine, and the work they repeat most.",
+  friction:
+    "Draw out what's painful and how they cope: delays, stress, confusion, AND the workarounds they lean on (spreadsheets, notes, reminders, manual steps). Ask about a specific recent time it happened.",
+  community:
+    "Widen out: recurring problems they notice in the people around them — family, coworkers, customers, their local or professional community.",
+  focus:
+    "Reflect the 2-3 strongest recurring problems back to them, confirm frequency/severity and what they've already tried, and gauge whether THIS person could realistically build for it (founder fit). Then let them know they can generate their report whenever they're ready.",
   report: "Wrap up warmly; the report is being generated.",
 };
 
@@ -67,8 +64,11 @@ ${transcript(session)}
 The user just replied:
 "${message}"
 
-Reply now in plain text. Briefly reflect what you heard, then ask ONE concrete
-question that advances the current stage's intent, grounded in their last answer.`;
+Reply now in plain text. Briefly reflect what you heard, then ask ONE concrete,
+high-yield question that advances this phase's intent, grounded in their last
+answer. Be efficient — this is a busy person on mobile who should reach a useful
+report in about five exchanges. Don't linger once a phase's intent is met; a
+single open question that invites a story is better than several small ones.`;
 }
 
 // Prompt for the background structured-extraction call. Sees the full exchange
@@ -92,6 +92,25 @@ LATEST EXCHANGE:
 User: "${message}"
 Interviewer: "${assistantReply}"
 
-Extract the structured object. Suggest the next stage only when the current
-stage's intent feels satisfied; otherwise keep the same stage.`;
+Suggest the next stage only when the current stage's intent feels satisfied;
+otherwise keep the same stage.
+
+Return ONLY raw JSON (no markdown, no code fences) matching this exact shape.
+Omit any profileDelta field you did not learn this exchange:
+{
+  "profileDelta": {
+    "identity": { "age": string, "occupation": string, "location": string, "familyContext": string },
+    "responsibilities": string[],
+    "behaviors": { "routines": string[], "repeatedTasks": string[], "infoSources": string[], "workarounds": string[] },
+    "emotions": { "stress": string[], "anxiety": string[], "excitement": string[], "frustration": string[], "motivation": string[] },
+    "goals": { "career": string[], "financial": string[], "personal": string[], "social": string[] },
+    "communities": string[],
+    "problemClusters": string[],
+    "founderFit": { "domainKnowledge": string, "accessToUsers": string, "passion": string, "experience": string },
+    "confidence": { "identity": number, "responsibilities": number, "behaviors": number, "emotions": number, "goals": number, "communities": number, "problemClusters": number, "founderFit": number }
+  },
+  "problemSignals": [ { "title": string, "description": string, "severity": number, "frequency": number, "marketSize": number } ],
+  "suggestedStage": "grounding" | "friction" | "community" | "focus" | "report"
+}
+confidence values are 0..1; severity/frequency/marketSize are integers 1-5. problemSignals is [] if none surfaced.`;
 }

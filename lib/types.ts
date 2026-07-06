@@ -7,29 +7,25 @@
 // Conversation stages (docs/06 state machine)
 // ---------------------------------------------------------------------------
 
+// Compact 4-phase interview (each phase folds in several of the docs/06
+// discovery areas) so a useful report is reachable in ~4-6 exchanges instead
+// of a stage-per-turn slog. The structured profile is the memory, so fewer,
+// higher-yield questions retain the same information.
 export const STAGES = [
-  "introduction",
-  "identity_mapping",
-  "routine_mapping",
-  "frustration_discovery",
-  "workaround_discovery",
-  "community_discovery",
-  "problem_analysis",
-  "opportunity_generation",
+  "grounding", // who they are + daily routine + repeated work
+  "friction", // frustrations, delays, workarounds, manual tools
+  "community", // problems in the people/community around them
+  "focus", // reflect strongest problems, probe severity/feasibility + founder fit
   "report",
 ] as const;
 
 export type Stage = (typeof STAGES)[number];
 
 export const STAGE_LABELS: Record<Stage, string> = {
-  introduction: "Introduction",
-  identity_mapping: "Identity",
-  routine_mapping: "Routine",
-  frustration_discovery: "Frustration",
-  workaround_discovery: "Workarounds",
-  community_discovery: "Community",
-  problem_analysis: "Problem analysis",
-  opportunity_generation: "Opportunities",
+  grounding: "Grounding",
+  friction: "Friction",
+  community: "Around you",
+  focus: "Focus",
   report: "Report",
 };
 

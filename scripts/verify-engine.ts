@@ -100,17 +100,19 @@ check("buildOpportunities links drafts to problems, scores, and ranks desc", () 
 console.log("stage machine");
 check("stays until confidence or max-turns, then advances (no skips/backwards)", () => {
   const p = emptyProfile();
-  // introduction targets identity; confidence 0 and turnsInStage 0 → stay
-  assert.equal(nextStage("introduction", p, 0), "introduction");
-  // hit the max-turns cap → force advance one stage
-  assert.equal(nextStage("introduction", p, 3), "identity_mapping");
+  // grounding targets identity/responsibilities/behaviors; nothing known → stay
+  assert.equal(nextStage("grounding", p, 0), "grounding");
+  // hit the max-turns cap (2) → force advance one phase
+  assert.equal(nextStage("grounding", p, 1), "friction");
   // confidence satisfied → advance
   p.confidence.identity = 0.7;
-  assert.equal(nextStage("introduction", p, 1), "identity_mapping");
-  // model suggestion can jump at most 2 ahead of current
-  assert.equal(nextStage("introduction", p, 1, "community_discovery"), "routine_mapping");
-  // never goes backwards
-  assert.equal(nextStage("frustration_discovery", p, 3, "introduction"), "workaround_discovery");
+  p.confidence.responsibilities = 0.6;
+  p.confidence.behaviors = 0.6;
+  assert.equal(nextStage("grounding", p, 0), "friction");
+  // model suggestion can jump at most 2 ahead of current (grounding→focus clamps to community)
+  assert.equal(nextStage("grounding", p, 0, "focus"), "community");
+  // never goes backwards (forced advance from community → focus, not grounding)
+  assert.equal(nextStage("community", p, 1, "grounding"), "focus");
   // terminal stage is sticky
   assert.equal(nextStage("report", p, 9), "report");
 });
